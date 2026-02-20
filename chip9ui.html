@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <canvas id="screen" width="640" height="320"></canvas>
+  <script type="module">
+    import { display, keyState, step, tickTimers, loadROM } from './chip8.js';
+
+    const canvas = document.getElementById('screen');
+    const ctx = canvas.getContext('2d');
+
+    // Load a ROM — fetch a .ch8 file
+    const rom = await fetch('./Bowling.ch8');
+    const buffer = await rom.arrayBuffer();
+    loadROM(new Uint8Array(buffer));
+
+    // Keyboard mapping (CHIP-8 hex keypad → your keyboard)
+    const keyMap = {
+      '1':'1','2':'2','3':'3','4':'c',
+      'q':'4','w':'5','e':'6','r':'d',
+      'a':'7','s':'8','d':'9','f':'e',
+      'z':'a','x':'0','c':'b','v':'f'
+    };
+    const hexKey = k => parseInt(keyMap[k], 16);
+    window.addEventListener('keydown', e => { if (keyMap[e.key] !== undefined) keyState[hexKey(e.key)] = true; });
+    window.addEventListener('keyup',   e => { if (keyMap[e.key] !== undefined) keyState[hexKey(e.key)] = false; });
+
+    // Render loop
+    const render = () => {
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, 640, 320);
+      ctx.fillStyle = '#0f0';
+      for (let row = 0; row < 32; row++)
+        for (let col = 0; col < 64; col++)
+          if (display[row][col])
+            ctx.fillRect(col * 10, row * 10, 10, 10);
+    };
+
+    // Main loop: ~500Hz CPU, 60Hz timers & render
+    let cycles = 0;
+    setInterval(() => { step(); }, 2);       // ~500Hz
+    setInterval(() => { tickTimers(); render(); }, 1000 / 60); // 60Hz
+  </script>
+</body>
+</html>
